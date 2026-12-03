@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using ProductCatalog.Api.Data;
 using ProductCatalog.Api.Models;
+using Prometheus;
+
 var builder = WebApplication.CreateBuilder(args);
 // Configuration de la connexion SQL Server
 var connectionString =
@@ -10,7 +12,16 @@ options.UseSqlServer(connectionString));
 // Activation d'Endpoints API Explorer & Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+var productsCreatedCounter = Metrics.CreateCounter(
+    "catalog_products_created_total",
+    "Nombre total de produits créés via l'API ProductCatalog."
+);
+
 var app = builder.Build();
+
+app.UseHttpMetrics();
+
 // Swagger activé pour tester l'API localement et dans le conteneur
 app.UseSwagger();
 app.UseSwaggerUI();
@@ -23,7 +34,7 @@ if (!app.Environment.IsEnvironment("Testing"))
         db.Database.EnsureCreated();
     }
 }
-
+app.MapMetrics("/metrics");
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy",
 timestamp = DateTime.UtcNow }))
 .WithName("HealthCheck");
@@ -36,6 +47,7 @@ db) =>
 {
 db.Products.Add(product);
 await db.SaveChangesAsync();
+productsCreatedCounter.Inc();
 return Results.Created($"/api/products/{product.Id}", product);
 }).WithName("CreateProduct");
 app.Run();
