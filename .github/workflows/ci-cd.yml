@@ -114,7 +114,7 @@ jobs:
           path: './TestResults/IntegrationTests/*.trx'
           reporter: 'dotnet-trx'
 
-    build-and-push-docker:
+  build-and-push-docker:
     name: Build & Push Docker Image
     needs: [integration-test]
     runs-on: ubuntu-latest
